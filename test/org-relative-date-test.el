@@ -340,6 +340,27 @@ clear would strand every overlay outside the visible region."
         (customize-set-variable 'org-relative-date-include-inactive original)
         (org-relative-date-mode -1)))))
 
+(ert-deftest org-relative-date-test-refresh-all-skips-buffers-without-mode ()
+  "Only buffers with the mode on are marked for repainting."
+  (let ((on-buffer (generate-new-buffer " *ord-test-on*"))
+        (off-buffer (generate-new-buffer " *ord-test-off*")))
+    (unwind-protect
+        (progn
+          (dolist (buffer (list on-buffer off-buffer))
+            (with-current-buffer buffer
+              (delay-mode-hooks (org-mode))
+              (insert "<2027-01-01 Fri>")
+              (put-text-property (point-min) (point-max) 'fontified t)))
+          (with-current-buffer on-buffer
+            (org-relative-date-mode 1))
+          (org-relative-date--refresh-all)
+          (should-not (get-text-property 1 'fontified on-buffer))
+          (should (get-text-property 1 'fontified off-buffer)))
+      (with-current-buffer on-buffer
+        (org-relative-date-mode -1))
+      (kill-buffer on-buffer)
+      (kill-buffer off-buffer))))
+
 (ert-deftest org-relative-date-test-options-use-our-setter ()
   "Every option routes user changes through `org-relative-date--set-option'."
   (dolist (option '(org-relative-date-include-inactive
