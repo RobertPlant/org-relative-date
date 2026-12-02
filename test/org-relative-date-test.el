@@ -153,8 +153,7 @@ hour could push it onto the neighbouring date."
       (concat "SCHEDULED: " (org-relative-date-test--build-stamp 1) "\n"
               "CLOSED: [" (format-time-string "%Y-%m-%d %a 15:30") "]\n")
     (let ((org-relative-date-include-inactive t))
-      (org-relative-date--annotate-region (point-min) (point-max))
-      (should (equal (org-relative-date-test--list-labels)
+      (should (equal (org-relative-date-test--paint-buffer)
                      '(" tomorrow" " today"))))))
 
 (ert-deftest org-relative-date-test-include-inactive-nil ()
@@ -163,16 +162,14 @@ hour could push it onto the neighbouring date."
       (concat "SCHEDULED: " (org-relative-date-test--build-stamp 1) "\n"
               "CLOSED: [" (format-time-string "%Y-%m-%d %a 15:30") "]\n")
     (let ((org-relative-date-include-inactive nil))
-      (org-relative-date--annotate-region (point-min) (point-max))
-      (should (equal (org-relative-date-test--list-labels) '(" tomorrow"))))))
+      (should (equal (org-relative-date-test--paint-buffer) '(" tomorrow"))))))
 
 (ert-deftest org-relative-date-test-custom-formatter ()
   "`org-relative-date-formatter' controls the label text."
   (org-relative-date-test--with-org (org-relative-date-test--build-stamp 3)
     (let ((org-relative-date-formatter
            (lambda (days) (format " (in %d days)" days))))
-      (org-relative-date--annotate-region (point-min) (point-max))
-      (should (equal (org-relative-date-test--list-labels)
+      (should (equal (org-relative-date-test--paint-buffer)
                      '(" (in 3 days)"))))))
 
 (ert-deftest org-relative-date-test-buffer-text-untouched ()
@@ -189,8 +186,7 @@ hour could push it onto the neighbouring date."
   "`org-relative-date-extra-format' is off unless the user sets it."
   (should-not (default-value 'org-relative-date-extra-format))
   (org-relative-date-test--with-org (org-relative-date-test--build-stamp 3)
-    (org-relative-date--annotate-region (point-min) (point-max))
-    (should (equal (org-relative-date-test--list-labels) '(" 3d away")))))
+    (should (equal (org-relative-date-test--paint-buffer) '(" 3d away")))))
 
 (ert-deftest org-relative-date-test-extra-format-week-number ()
   "A `format-time-string' spec is appended, read off the timestamp's own date.
@@ -200,8 +196,7 @@ those three days cross a Monday."
   (let ((stamp (org-relative-date-test--build-stamp 3)))
     (org-relative-date-test--with-org stamp
       (let ((org-relative-date-extra-format " W%V"))
-        (org-relative-date--annotate-region (point-min) (point-max))
-        (should (equal (org-relative-date-test--list-labels)
+        (should (equal (org-relative-date-test--paint-buffer)
                        (list (format " 3d away W%s"
                                      (format-time-string
                                       "%V" (org-time-from-absolute
@@ -212,8 +207,7 @@ those three days cross a Monday."
   (org-relative-date-test--with-org "<2027-01-01 Fri>"
     (let ((org-relative-date-extra-format " W%V")
           (org-relative-date-formatter (lambda (_days) "")))
-      (org-relative-date--annotate-region (point-min) (point-max))
-      (should (equal (org-relative-date-test--list-labels) '(" W53"))))))
+      (should (equal (org-relative-date-test--paint-buffer) '(" W53"))))))
 
 (ert-deftest org-relative-date-test-extra-format-survives-custom-formatter ()
   "The extra format is independent of the formatter, which may clobber match data.
@@ -223,16 +217,14 @@ format the timestamp it is supposed to read."
     (let ((org-relative-date-extra-format " W%V")
           (org-relative-date-formatter
            (lambda (_days) (string-match "x" "x") " soon")))
-      (org-relative-date--annotate-region (point-min) (point-max))
-      (should (equal (org-relative-date-test--list-labels) '(" soon W53"))))))
+      (should (equal (org-relative-date-test--paint-buffer) '(" soon W53"))))))
 
 (ert-deftest org-relative-date-test-reapply-does-not-duplicate ()
   "Re-running over the same region replaces labels rather than stacking them."
   (org-relative-date-test--with-org
       (concat "SCHEDULED: " (org-relative-date-test--build-stamp 1) "\n")
     (org-relative-date--annotate-region (point-min) (point-max))
-    (org-relative-date--annotate-region (point-min) (point-max))
-    (should (equal (org-relative-date-test--list-labels) '(" tomorrow")))))
+    (should (equal (org-relative-date-test--paint-buffer) '(" tomorrow")))))
 
 (ert-deftest org-relative-date-test-reapply-at-region-end ()
   "A timestamp ending exactly at the region END is not double-annotated.
@@ -250,8 +242,7 @@ the clear range has to be padded; this is the regression guard for that."
   (org-relative-date-test--with-org
       (concat "SCHEDULED: " (org-relative-date-test--build-stamp 1) "\n")
     (org-relative-date-mode 1)
-    (org-relative-date--annotate-region (point-min) (point-max))
-    (should (org-relative-date-test--list-labels))
+    (should (org-relative-date-test--paint-buffer))
     (org-relative-date-mode -1)
     (should-not (org-relative-date-test--list-labels))))
 
@@ -263,8 +254,7 @@ clear would strand every overlay outside the visible region."
       (concat "* a\n" (org-relative-date-test--build-stamp 1) "\n"
               "* b\n" (org-relative-date-test--build-stamp 2) "\n")
     (org-relative-date-mode 1)
-    (org-relative-date--annotate-region (point-min) (point-max))
-    (should (= 2 (length (org-relative-date-test--list-labels))))
+    (should (= 2 (length (org-relative-date-test--paint-buffer))))
     (narrow-to-region (point-min) (+ (point-min) 4))
     (org-relative-date-mode -1)
     (widen)
@@ -341,13 +331,11 @@ clear would strand every overlay outside the visible region."
       (unwind-protect
           (progn
             (org-relative-date-mode 1)
-            (org-relative-date--annotate-region (point-min) (point-max))
-            (should (= 2 (length (org-relative-date-test--list-labels))))
+            (should (= 2 (length (org-relative-date-test--paint-buffer))))
             (customize-set-variable 'org-relative-date-include-inactive nil)
             ;; `--refresh-all' schedules the repaint via jit-lock; batch mode
             ;; never redisplays, so drive the repaint explicitly.
-            (org-relative-date--annotate-region (point-min) (point-max))
-            (should (equal (org-relative-date-test--list-labels)
+            (should (equal (org-relative-date-test--paint-buffer)
                            '(" tomorrow"))))
         (customize-set-variable 'org-relative-date-include-inactive original)
         (org-relative-date-mode -1)))))
