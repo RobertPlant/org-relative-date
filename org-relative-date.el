@@ -190,8 +190,8 @@ Polling also follows `org-extend-today-until' and waking from suspend."
 (defun org-relative-date--refresh-all ()
   "Re-run overlays in every buffer where the mode is active."
   (dolist (buffer (buffer-list))
-    (with-current-buffer buffer
-      (when (bound-and-true-p org-relative-date-mode)
+    (when (buffer-local-value 'org-relative-date-mode buffer)
+      (with-current-buffer buffer
         (jit-lock-refontify)))))
 
 ;;;###autoload
