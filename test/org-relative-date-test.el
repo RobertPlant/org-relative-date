@@ -313,13 +313,13 @@ clear would strand every overlay outside the visible region."
   (with-temp-buffer
     (fundamental-mode)
     (org-relative-date--turn-on)
-    (should-not (bound-and-true-p org-relative-date-mode))))
+    (should-not org-relative-date-mode)))
 
 (ert-deftest org-relative-date-test-turn-on-enables-in-org ()
   "The globalized mode's predicate does enable the mode in Org buffers."
   (org-relative-date-test--with-org ""
     (org-relative-date--turn-on)
-    (should (bound-and-true-p org-relative-date-mode))
+    (should org-relative-date-mode)
     (org-relative-date-mode -1)))
 
 (ert-deftest org-relative-date-test-option-set-repaints ()

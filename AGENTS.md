@@ -5,7 +5,9 @@
 Run `make` before committing: byte-compile with warnings as errors, `checkdoc`, then the ERT suite. CI runs
 the same three on Emacs 27.1 to 31.1, so nothing newer than `Package-Requires` allows.
 
-- Every symbol starts with `org-relative-date-`, and internal ones with `org-relative-date--`.
+- Every symbol starts with `org-relative-date-`, and internal ones with `org-relative-date--`. A single dash
+  only for what users call or set (the modes, options, face, `-format-days`). Delete what nothing uses,
+  `require`s included, and any function that only passes its arguments on to another.
 - `defgroup`, `defcustom`, `defface` and `defvar` at the top of the file. Every `defcustom` has `:type` and
   `:group`, and the options keep `:set` / `:initialize` so changing one repaints open buffers.
 - A one-line docstring on every function and variable, in the imperative ("Remove overlays between BEG and
@@ -39,10 +41,13 @@ the same three on Emacs 27.1 to 31.1, so nothing newer than `Package-Requires` a
   `;;; Commentary:` and `;;; Code:` are package headers and stay.
 - Never `funcall` a symbol looked up from an alist or built with `intern`. Calling the user's
   `org-relative-date-formatter` is fine.
+- Share a helper at its third copy, not its second. A `format` or `concat` of a string isn't worth a helper.
+- No fallbacks for what can't happen: no `bound-and-true-p` on a variable this file defines, no `(or x
+  default)` on a value that is never nil. Drop it, or fix whatever lets it be unbound.
 - Functions under ~50 lines. Comments are rare one-line notes on why, with no ticket or spec references
   (`#12:`), which go stale once the ticket closes.
-- New behaviour gets an ERT test in `test/org-relative-date-test.el`, and the test has to fail without the
-  change.
+- New behaviour gets an ERT test in `test/org-relative-date-test.el`. Every new test has to fail with the line
+  it covers broken (drop a check, flip a comparison) before it's kept; one that still passes tests nothing.
 - No em-dashes in code, comments or docs. Use a comma, hyphen or full stop.
 - Commit messages are one line, past tense, full stop, under about 60 characters: `Added an optional
   format-time-string suffix after the label.` Say what changed, not how. A body only for the why the diff
