@@ -49,8 +49,32 @@ the same three on Emacs 27.1 to 31.1, so nothing newer than `Package-Requires` a
 - New behaviour gets an ERT test in `test/org-relative-date-test.el`. Every new test has to fail with the line
   it covers broken (drop a check, flip a comparison) before it's kept; one that still passes tests nothing.
 - No em-dashes in code, comments or docs. Use a comma, hyphen or full stop.
+- Wrap Markdown prose at 80 columns. Tables, headings, URLs and code blocks stay on one line.
 - Commit messages are one line, past tense, full stop, under about 60 characters: `Added an optional
   format-time-string suffix after the label.` Say what changed, not how. A body only for the why the diff
   can't show.
 - Review fixes fold into the commit they fix (`git commit --fixup`, then autosquash), not a `fix review`
   commit on the end.
+
+## Development
+
+```bash
+make            # byte-compile (warnings fatal), checkdoc, then run the tests
+make compile
+make checkdoc
+make test
+make clean
+```
+
+Set `EMACS` to test against another build, e.g. `make test EMACS=emacs-27.1`.
+
+CI runs the same three targets on Emacs 27.1, 28.2, 29.4, 30.2 and 31.1, and separately runs `package-lint`.
+The `snapshot` job is advisory: keep it out of the branch's required status checks, but do look at it, since
+it reports failure honestly rather than being masked.
+
+`make test` fails if fewer than `run-tests-minimum` tests actually run, so a suite that quietly stops being
+discovered can't report a green build.
+
+Overlays are `after-string`s painted lazily through `jit-lock`, so only the visible part of a buffer is
+scanned. A timer checks the date every minute and repaints when it changes. Where `time-uuid-mode` replaces
+text with a `display` property, this appends, keeping the original text visible and editable.
