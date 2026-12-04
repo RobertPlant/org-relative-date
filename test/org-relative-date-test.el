@@ -91,6 +91,11 @@ every CI run, not only on the day the calendar happens to reach them."
     (should (= 0 (org-relative-date--count-days (concat today " Mon 23:59"))))
     (should (= 0 (org-relative-date--count-days (concat today " Mon .+6m"))))))
 
+(ert-deftest org-relative-date-test-days-ignores-midnight-end-time ()
+  "A 24:00 time stays on its own date; read whole it rolls over to the next."
+  (let ((today (format-time-string "%Y-%m-%d")))
+    (should (= 0 (org-relative-date--count-days (concat today " Mon 24:00"))))))
+
 (ert-deftest org-relative-date-test-year-boundary ()
   "Counts run straight across New Year in both directions."
   (org-relative-date-test--with-today "2026-12-31"
@@ -351,8 +356,11 @@ clear would strand every overlay outside the visible region."
               (delay-mode-hooks (org-mode))
               (insert "<2027-01-01 Fri>")
               (put-text-property (point-min) (point-max) 'fontified t)))
+          ;; the mode clears `fontified' as it turns on, so set it again quietly
           (with-current-buffer on-buffer
-            (org-relative-date-mode 1))
+            (org-relative-date-mode 1)
+            (with-silent-modifications
+              (put-text-property (point-min) (point-max) 'fontified t)))
           (org-relative-date--refresh-all)
           (should-not (get-text-property 1 'fontified on-buffer))
           (should (get-text-property 1 'fontified off-buffer)))
